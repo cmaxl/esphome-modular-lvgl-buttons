@@ -1,0 +1,126 @@
+# Analog clock using lvgl meters (https://esphome.io/cookbook/lvgl/#an-analog-clock)
+# 
+# vars:
+#    uid:
+#    page_id:      parent page id (default "main_page")
+#    row:
+#    column:
+#    row_span:
+#    click_page:
+#    show_date:    true/flase (default false) - 
+
+lvgl:
+  style_definitions:
+    - id: date_style
+      text_font: unscii_8
+      align: center
+      text_color: 0x000000
+      bg_opa: 60%
+      radius: 4
+      pad_all: 2
+  pages:
+    - id: !extend ${page_id | default("main_page")}
+      widgets:
+        - obj: # clock container
+            id: ${uid}
+            align: CENTER
+            grid_cell_row_pos: ${row}
+            grid_cell_column_pos: ${column}
+            grid_cell_row_span: ${row_span | default(1)}
+            grid_cell_column_span: ${row_span | default(1)}
+            grid_cell_x_align: stretch
+            grid_cell_y_align: stretch
+            styles: flip_outer_style
+            scrollbar_mode: "OFF"
+            scrollable: false
+            pad_all: 0
+            on_short_click:
+              then:
+                lvgl.page.show: ${click_page | default("main_page")}
+            widgets:
+              - meter: # clock face
+                  height: 90%
+                  width: 90%
+                  align: CENTER
+                  bg_opa: TRANSP
+                  border_width: 0
+                  text_color: white #0x000000
+                  scales:
+                    - range_from: 0 # minutes scale
+                      range_to: 60
+                      angle_range: 360
+                      rotation: 270
+                      ticks:
+                        width: 1
+                        count: 61
+                        length: 10
+                        color: 0x000000
+                      indicators:
+                        - line:
+                            id: minute_hand
+                            width: 3
+                            color: 0xa6a6a6
+                            length: 96%
+                            value: 0
+                    - range_from: 1 # hours scale for labels
+                      range_to: 12
+                      angle_range: 330
+                      rotation: 300
+                      ticks:
+                        width: 1
+                        count: 12
+                        length: 1
+                        major:
+                          stride: 1
+                          width: 4
+                          length: 10
+                          color: 0xC0C0C0
+                          label_gap: 12
+                    - range_from: 0 # hi-res hours scale for hand
+                      range_to: 720
+                      angle_range: 360
+                      rotation: 270
+                      indicators:
+                        - line:
+                            id: hour_hand
+                            width: 5
+                            color: 0xa6a6a6
+                            length: 70%
+                            value: 0
+              - label:
+                  styles: date_style
+                  id: day_label
+                  y: -30
+                  hidden: ${"false" if show_date | default(false) else "true"}
+              - label:
+                  id: date_label
+                  styles: date_style
+                  y: 30
+                  hidden: ${"false" if show_date | default(false) else "true"}
+
+script:
+  - id: !extend time_update
+    then: 
+      - lvgl.indicator.update:
+          id: minute_hand
+          value: !lambda |-
+            return id(system_time).now().minute;
+      - lvgl.indicator.update:
+          id: hour_hand
+          value: !lambda |-
+            auto now = id(system_time).now();
+            return std::fmod(now.hour, 12) * 60 + now.minute;
+      - lvgl.label.update:
+          id: date_label
+          text: !lambda |-
+            static const char * const mon_names[] = {"JAN", "FEB", "MAR", "APR", "MAY", "JUN",
+                                                     "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"};
+            static char date_buf[8];
+            auto now = id(system_time).now();
+            snprintf(date_buf, sizeof(date_buf), "%s %2d", mon_names[now.month-1], now.day_of_month);
+            return date_buf;
+      - lvgl.label.update:
+          id: day_label
+          text: !lambda |-
+            static const char * const day_names[] = {"SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"};
+            return day_names[id(system_time).now().day_of_week - 1];

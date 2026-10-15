@@ -1,0 +1,29 @@
+uart:
+  baud_rate: 9600
+  tx_pin: 43
+  rx_pin: 44
+
+packet_transport:
+  - platform: uart
+    id: transport
+    providers:
+      - name: rp2040-extender
+
+sensor:
+  - platform: packet_transport
+    id: remote_float
+    provider: rp2040-extender
+    remote_id: fresh_water_level
+    on_value:
+      then:
+        - sensor.template.publish:
+            id: fresh_water_level
+            state: !lambda "return int(x);"
+
+  - platform: template
+    id: fresh_water_level
+    name: "Frischwasser"
+    unit_of_measurement: "%"
+    icon: "mdi:car-coolant-level"
+    device_class: volume_storage
+    state_class: measurement
