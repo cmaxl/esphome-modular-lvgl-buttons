@@ -30,7 +30,7 @@ lvgl:
             grid_cell_column_span: ${row_span | default(1)}
             grid_cell_x_align: stretch
             grid_cell_y_align: stretch
-            styles: flip_outer_style
+            # styles: flip_outer_style
             scrollbar_mode: "OFF"
             scrollable: false
             pad_all: 0
